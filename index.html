@@ -422,8 +422,8 @@
         ctx.restore();
 
         // 碰撞偵測（障礙物來到眼前 z > 0.86 且同一車道、沒跳起來）
-        if (obs.z > 0.86 && obs.z < 0.98) {
-          if (obs.lane === playerLane && jumpHeight < 30) {
+        if (obs.z > 0.92 && obs.z < 0.98) {
+          if (Math.abs(obs.lane - currentXOffset) < 0.4 && jumpHeight < 25) { 
             isRunning = false;
             endGame(
               '😭',
