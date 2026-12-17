@@ -388,4 +388,70 @@
       spawnTimer--;
       if (spawnTimer <= 0) {
         const lane = Math.floor(Math.random() * 3) - 1;
-        const item = obstacleTypes[Math.floor(Math.random() * obstacle
+        const item = obstacleTypes[Math.floor(Math.random() * obstacleTypes.length)];
+        obstacles.push({ lane, z: 0.02, ...item });
+        spawnTimer = Math.floor(Math.random() * 28) + 40 - Math.floor(progress * 10);
+      }
+
+      // 7. 繪製障礙物與精準碰撞判定
+      obstacles.sort((a, b) => a.z - b.z);
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        let obs = obstacles[i];
+        obs.z += speed;
+
+        const p = project(obs.lane, obs.z);
+        const yWithJump = p.y + jumpHeight * 0.9;
+
+        ctx.save();
+        ctx.translate(p.x, yWithJump);
+        ctx.font = `${Math.floor(42 * p.scale)}px serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(obs.emoji, 0, 0);
+
+        if (obs.z > 0.25) {
+          ctx.font = `${Math.max(10, Math.floor(13 * p.scale))}px "Microsoft JhengHei"`;
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillText(obs.name, 0, -40 * p.scale);
+        }
+        ctx.restore();
+
+        // 精準碰撞判定：障礙物必須貼到最底部且真的對準身體中心才算撞到
+        if (obs.z > 0.94 && obs.z < 1.02) {
+          if (Math.abs(obs.lane - currentXOffset) < 0.28 && jumpHeight < 22) {
+            isRunning = false;
+            endGame(
+              '😭',
+              `稱號：輸給「${obs.name}」的邊緣人`,
+              `${obs.msg}<br>拎著 <strong>${trashCount} 件</strong>垃圾目送垃圾車遠去...後天請早。`
+            );
+            return;
+          }
+        }
+
+        if (obs.z > 1.15) obstacles.splice(i, 1);
+      }
+
+      // 8. 畫出自己目前所在位置的車道準心提示（淡淡的黃色箭頭）
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.7)';
+      ctx.font = '18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('▲', W / 2, H - 8);
+
+      // 9. 畫第一視角自己拎著的「垃圾袋」
+      const sway = Math.sin(Date.now() / 120) * 6;
+      ctx.font = '58px serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🛍️', W / 2 + 120 + sway, H - 10 + Math.abs(sway) * 0.5);
+
+      runLoop = requestAnimationFrame(updateRun);
+    }
+
+    function endGame(emoji, title, desc) {
+      document.getElementById('end-emoji').innerText = emoji;
+      document.getElementById('end-title').innerText = title;
+      document.getElementById('end-desc').innerHTML = desc;
+      showScreen('screen-end');
+    }
+  </script>
+</body>
+</html>
