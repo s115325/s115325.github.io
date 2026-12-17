@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>給愛麗絲：第一視角倒垃圾大作戰</title>
+  <style>
+    * { box-sizing: border-box; font-family: "Microsoft JhengHei", sans-serif; user-select: none; }
+    body {
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 15px;
+    }
+    .game-box {
+      background: #1e293b;
+      width: 100%;
+      max-width: 600px;
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.5);
+      text-align: center;
+    }
+    h1 { margin: 0 0 8px; color: #facc15; font-size: 26px; }
+    .sub { color: #cbd5e1; font-size: 14px; margin-bottom: 16px; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    button {
+      background: #facc15;
+      color: #0f172a;
+      border: none;
+      padding: 12px 24px;
+      font-size: 17px;
+      font-weight: bold;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.2s;
+      margin: 5px;
+    }
+    button:hover { background: #fde047; }
+    button:active { transform: scale(0.95); }
+    button.btn-red { background: #ef4444; color: white; }
+    button.btn-red:hover { background: #dc2626; }
+    button.btn-green { background: #22c55e; color: white; }
+    button.btn-green:hover { background: #16a34a; }
+    button.btn-ctrl {
+      background: #334155;
+      color: #f8fafc;
+      padding: 10px 20px;
+      font-size: 16px;
+      border: 1px solid #475569;
+    }
+
+    /* 第一階段：塞垃圾袋 */
+    .bag-area {
+      height: 180px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 10px 0;
+    }
+    #bag { font-size: 90px; transition: transform 0.1s; display: inline-block; }
+    .pressure-bar-bg {
+      background: #0f172a;
+      height: 20px;
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 12px 0;
+    }
+    #pressure-bar {
+      height: 100%;
+      width: 0%;
+      background: #22c55e;
+      transition: width 0.1s, background 0.2s;
+    }
+    .stats { font-size: 16px; margin-bottom: 10px; color: #f1f5f9; }
+
+    /* 第二階段：第一視角 3D 跑酷 */
+    #fpv-canvas {
+      background: #090d16;
+      border-radius: 12px;
+      width: 100%;
+      height: 300px;
+      display: block;
+      margin: 10px 0;
+      border: 2px solid #475569;
+    }
+    .result-emoji { font-size: 64px; margin: 10px 0; }
+    .result-title { font-size: 22px; color: #facc15; font-weight: bold; margin-bottom: 8px; }
+    .result-desc { color: #e2e8f0; font-size: 15px; line-height: 1.6; margin-bottom: 18px; }
+  </style>
+</head>
+<body>
+  <div class="game-box">
+    <!-- 開始畫面 -->
+    <div id="screen-start" class="screen active">
+      <h1>🗑️ 第一視角：極限倒垃圾</h1>
+      <p class="sub">聽到《給愛麗絲》才發現垃圾還沒綁？<br>快把垃圾塞爆，再用第一視角狂奔追上垃圾車！</p>
+      <div style="font-size: 56px; margin: 18px 0;">🏃💨 🚛</div>
+      <p style="font-size: 14px; color: #94a3b8; text-align: left; background: #0f172a; padding: 14px 16px; border-radius: 10px; line-height: 1.8;">
+        <strong>第一關【極限塞袋】</strong>：狂點塞入垃圾，小心太滿會爆開！<br>
+        <strong>第二關【第一視角追車】</strong>：用鍵盤 <strong>← / →（或 A / D）</strong> 左右切換車道閃避野狗、死老鼠、大蟑螂與阿嬤，撐過 15 秒追上垃圾車！
+      </p>
+      <button onclick="startPhase1()">開始挑戰！</button>
+    </div>
+
+    <!-- 第一階段：塞垃圾 -->
+    <div id="screen-phase1" class="screen">
+      <h1>第一關：極限塞垃圾！</h1>
+      <div class="stats">
+        目前塞入：<strong id="trash-count" style="color:#facc15;">0</strong> 件 ｜ 
+        剩餘時間：<strong id="p1-time">15</strong> 秒
+      </div>
+      <div class="bag-area">
+        <div id="bag">🛍️</div>
+      </div>
+      <div class="pressure-bar-bg">
+        <div id="pressure-bar"></div>
+      </div>
+      <div style="font-size: 13px; color: #cbd5e1; margin-bottom: 12px;" id="pressure-tip">壓力值：0%（再塞一點應該沒事...吧？）</div>
+      <div>
+        <button class="btn-green" onclick="stuffTrash()">塞進去！(+1)</button>
+        <button class="btn-red" onclick="startPhase2()">綁起來衝出門！</button>
+      </div>
+    </div>
+
+    <!-- 第二階段：第一視角追垃圾車 -->
+    <div id="screen-phase2" class="screen">
+      <h1>第二關：衝啊！追上垃圾車</h1>
+      <div class="stats">
+        距離追上：<strong id="run-time" style="color:#facc15;">15.0</strong> 秒 ｜ 
+        垃圾袋重量：<strong id="carry-count">0</strong> 件
+      </div>
+      <canvas id="fpv-canvas" width="540" height="300"></canvas>
+      <div>
+        <button class="btn-ctrl" onclick="moveLane(-1)">⬅️ 左移 (A)</button>
+        <button class="btn-ctrl" onclick="doJump()">⬆️ 跳躍 (空白)</button>
+        <button class="btn-ctrl" onclick="moveLane(1)">➡️ 右移 (D)</button>
+      </div>
+    </div>
+
+    <!-- 結算畫面 -->
+    <div id="screen-end" class="screen">
+      <div class="result-emoji" id="end-emoji">🎉</div>
+      <div class="result-title" id="end-title">稱號</div>
+      <div class="result-desc" id="end-desc">說明</div>
+      <button onclick="startPhase1()">再挑戰一次</button>
+    </div>
+  </div>
+
+  <script>
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    // ===== 第一階段：塞垃圾 =====
+    let trashCount = 0;
+    let pressure = 0;
+    let bagLimit = 100;
+    let p1Timer = null;
+    let p1TimeLeft = 15;
+
+    function startPhase1() {
+      trashCount = 0;
+      pressure = 0;
+      p1TimeLeft = 15;
+      document.getElementById('trash-count').innerText = trashCount;
+      document.getElementById('p1-time').innerText = p1TimeLeft;
+      document.getElementById('bag').innerText = '🛍️';
+      document.getElementById('bag').style.transform = 'scale(1)';
+      updatePressureUI();
+      showScreen('screen-phase1');
+
+      clearInterval(p1Timer);
+      p1Timer = setInterval(() => {
+        p1TimeLeft--;
+        document.getElementById('p1-time').innerText = p1TimeLeft;
+        if (p1TimeLeft <= 0) {
+          clearInterval(p1Timer);
+          startPhase2();
+        }
+      }, 1000);
+    }
+
+    function stuffTrash() {
+      trashCount++;
+      pressure += Math.floor(Math.random() * 10) + 6;
+      document.getElementById('trash-count').innerText = trashCount;
+
+      const bag = document.getElementById('bag');
+      const scale = 1 + Math.min(pressure / 150, 0.7);
+      bag.style.transform = `scale(${scale}) rotate(${(Math.random() - 0.5) * 14}deg)`;
+      updatePressureUI();
+
+      if (pressure >= bagLimit) {
+        clearInterval(p1Timer);
+        bag.innerText = '💥';
+        setTimeout(() => {
+          endGame(
+            '💥',
+            '稱號：垃圾袋爆破專家',
+            `你硬塞了 ${trashCount} 件垃圾，結果袋子在你眼前直接炸開！<br>地板全是便當湯汁，今晚不用追垃圾車了，先拖地吧。`
+          );
+        }, 400);
+      }
+    }
+
+    function updatePressureUI() {
+      const bar = document.getElementById('pressure-bar');
+      const tip = document.getElementById('pressure-tip');
+      const pct = Math.min(pressure, 100);
+      bar.style.width = pct + '%';
+
+      if (pct < 50) {
+        bar.style.background = '#22c55e';
+        tip.innerText = `壓力值：${pct}%（還很空，繼續塞！）`;
+      } else if (pct < 80) {
+        bar.style.background = '#facc15';
+        tip.innerText = `壓力值：${pct}%（袋子開始發出哀號了...）`;
+      } else {
+        bar.style.background = '#ef4444';
+        tip.innerText = `壓力值：${pct}%（快破了！還不快綁起來！）`;
+      }
+    }
+
+    // ===== 第二階段：第一視角 (Pseudo-3D) =====
+    const canvas = document.getElementById('fpv-canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+    const HORIZON_Y = 95; // 地平線高度
+
+    let runLoop = null;
+    let isRunning = false;
+    let runTimeLeft = 15.0;
+    let playerLane = 0; // -1:左, 0:中, 1:右
+    let currentXOffset = 0; // 平滑切換車道用
+    let jumpHeight = 0;
+    let jumpVy = 0;
+    let roadScroll = 0;
+    let obstacles = [];
+    let spawnTimer = 0;
+
+    const obstacleTypes = [
+      { emoji: '🐕', name: '野狗', msg: '迎面衝來的野狗狂吠，你嚇到把垃圾袋直接甩飛！' },
+      { emoji: '🚧', name: '三角錐', msg: '你一腳踢飛了三角錐，第一視角直接滾地摔！' },
+      { emoji: '🚦', name: '紅燈', msg: '闖紅燈被正義魔人拍下來了，垃圾車直接開走！' },
+      { emoji: '🐀', name: '死老鼠', msg: '踩到死老鼠嚇到靈魂出竅，原地尖叫三秒鐘！' },
+      { emoji: '🪳', name: '大蟑螂', msg: '一隻會飛的大蟑螂直接往你臉上衝，理智線斷裂！' },
+      { emoji: '👵🚲', name: '騎腳踏車的阿嬤', msg: '阿嬤逆向騎過來還按鈴噹，你閃避不及被唸了十分鐘！' }
+    ];
+
+    function startPhase2() {
+      clearInterval(p1Timer);
+      if (trashCount === 0) {
+        endGame('🤦', '稱號：兩手空空的路人', '你一件垃圾都沒塞就衝出門了，阿姨一臉問號看著你。');
+        return;
+      }
+      document.getElementById('carry-count').innerText = trashCount;
+      runTimeLeft = 15.0;
+      playerLane = 0;
+      currentXOffset = 0;
+      jumpHeight = 0;
+      jumpVy = 0;
+      obstacles = [];
+      spawnTimer = 35;
+      isRunning = true;
+      showScreen('screen-phase2');
+
+      if (runLoop) cancelAnimationFrame(runLoop);
+      updateRun();
+    }
+
+    function moveLane(dir) {
+      if (!isRunning) return;
+      playerLane = Math.max(-1, Math.min(1, playerLane + dir));
+    }
+
+    function doJump() {
+      if (!isRunning) return;
+      if (jumpHeight === 0) {
+        jumpVy = 11;
+      }
+    }
+
+    document.addEventListener('keydown', e => {
+      if (!isRunning) return;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') moveLane(-1);
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') moveLane(1);
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        e.preventDefault();
+        doJump();
+      }
+    });
+
+    // 把 (車道, 深度 z=0遠處~1近處) 轉成畫面座標
+    function project(lane, z) {
+      const roadTopW = 90;
+      const roadBotW = 420;
+      const y = HORIZON_Y + Math.pow(z, 1.5) * (H - HORIZON_Y);
+      const roadW = roadTopW + Math.pow(z, 1.5) * (roadBotW - roadTopW);
+      // 玩家左右移動時，整個世界反向偏移
+      const cameraShift = -currentXOffset * (roadW / 3) * 0.6;
+      const x = W / 2 + cameraShift + lane * (roadW / 3);
+      const scale = 0.28 + Math.pow(z, 1.5) * 1.15;
+      return { x, y, scale, roadW };
+    }
+
+    function updateRun() {
+      if (!isRunning) return;
+
+      runTimeLeft -= 1 / 60;
+      if (runTimeLeft <= 0) {
+        isRunning = false;
+        let title = trashCount >= 10 ? '稱號：社區倒垃圾傳奇 🏆' : '稱號：準時上車的市民';
+        let desc = `你用神乎其技的左右走位閃過所有災難，把滿滿 <strong>${trashCount} 件</strong>垃圾甩上車！<br>給愛麗絲都還沒播完你就回家吹冷氣了。`;
+        endGame('🚛✨', title, desc);
+        return;
+      }
+      document.getElementById('run-time').innerText = runTimeLeft.toFixed(1);
+
+      const progress = (15 - runTimeLeft) / 15;
+      const speed = 0.011 + progress * 0.008;
+
+      // 平滑鏡頭移動與跳躍物理
+      currentXOffset += (playerLane - currentXOffset) * 0.18;
+      if (jumpHeight > 0 || jumpVy > 0) {
+        jumpHeight += jumpVy;
+        jumpVy -= 0.75;
+        if (jumpHeight <= 0) {
+          jumpHeight = 0;
+          jumpVy = 0;
+        }
+      }
+
+      // 1. 畫夜空
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, HORIZON_Y);
+      skyGrad.addColorStop(0, '#090d16');
+      skyGrad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, W, HORIZON_Y);
+
+      // 2. 畫草地 / 人行道背景
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, HORIZON_Y, W, H - HORIZON_Y);
+
+      // 3. 畫第一視角透視馬路（梯形）
+      const top = project(0, 0);
+      const bot = project(0, 1);
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - 45 - currentXOffset * 15, HORIZON_Y);
+      ctx.lineTo(W / 2 + 45 - currentXOffset * 15, HORIZON_Y);
+      ctx.lineTo(W / 2 + 230 - currentXOffset * 90, H);
+      ctx.lineTo(W / 2 - 230 - currentXOffset * 90, H);
+      ctx.closePath();
+      ctx.fill();
+
+      // 4. 畫三條車道的虛線標線（往前捲動）
+      roadScroll = (roadScroll + speed * 4) % 1;
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 3;
+      [-0.5, 0.5].forEach(lineLane => {
+        for (let i = 0; i < 6; i++) {
+          let z1 = (i + roadScroll) / 6;
+          let z2 = Math.min(1, z1 + 0.08);
+          let p1 = project(lineLane, z1);
+          let p2 = project(lineLane, z2);
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+        }
+      });
+
+      // 5. 畫遠方終點的黃色垃圾車（越接近時間結束越大）
+      const truckScale = 0.65 + progress * 0.65;
+      ctx.save();
+      ctx.translate(W / 2 - currentXOffset * 18, HORIZON_Y + 6 + jumpHeight * 0.3);
+      ctx.scale(truckScale, truckScale);
+      ctx.font = '50px serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🚛', 0, 0);
+      ctx.restore();
+
+      // 6. 生成障礙物
+      spawnTimer--;
+      if (spawnTimer <= 0) {
+        const lane = Math.floor(Math.random() * 3) - 1; // -1, 0, 1
+        const item = obstacleTypes[Math.floor(Math.random() * obstacleTypes.length)];
+        obstacles.push({ lane, z: 0.02, ...item });
+        spawnTimer = Math.floor(Math.random() * 28) + 38 - Math.floor(progress * 10);
+      }
+
+      // 7. 依深度排序繪製障礙物（遠的先畫、近的蓋在前面）
+      obstacles.sort((a, b) => a.z - b.z);
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        let obs = obstacles[i];
+        obs.z += speed;
+
+        const p = project(obs.lane, obs.z);
+        const yWithJump = p.y + jumpHeight * 0.9; // 跳起來時地面往下沉
+
+        ctx.save();
+        ctx.translate(p.x, yWithJump);
+        ctx.font = `${Math.floor(42 * p.scale)}px serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(obs.emoji, 0, 0);
+
+        // 名稱小標籤
+        if (obs.z > 0.25) {
+          ctx.font = `${Math.max(10, Math.floor(13 * p.scale))}px "Microsoft JhengHei"`;
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillText(obs.name, 0, -40 * p.scale);
+        }
+        ctx.restore();
+
+        // 碰撞偵測（障礙物來到眼前 z > 0.86 且同一車道、沒跳起來）
+        if (obs.z > 0.86 && obs.z < 0.98) {
+          if (obs.lane === playerLane && jumpHeight < 30) {
+            isRunning = false;
+            endGame(
+              '😭',
+              `稱號：輸給「${obs.name}」的邊緣人`,
+              `${obs.msg}<br>拎著 <strong>${trashCount} 件</strong>垃圾目送垃圾車遠去...後天請早。`
+            );
+            return;
+          }
+        }
+
+        if (obs.z > 1.15) obstacles.splice(i, 1);
+      }
+
+      // 8. 畫第一視角自己拎著的「垃圾袋」（在畫面下方晃動）
+      const sway = Math.sin(Date.now() / 120) * 6;
+      ctx.font = '58px serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🛍️', W / 2 + 120 + sway, H - 10 + Math.abs(sway) * 0.5);
+
+      runLoop = requestAnimationFrame(updateRun);
+    }
+
+    function endGame(emoji, title, desc) {
+      document.getElementById('end-emoji').innerText = emoji;
+      document.getElementById('end-title').innerText = title;
+      document.getElementById('end-desc').innerHTML = desc;
+      showScreen('screen-end');
+    }
+  </script>
+</body>
+</html>
